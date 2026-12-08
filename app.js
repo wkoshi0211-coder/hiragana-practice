@@ -176,19 +176,19 @@ async function playCompletedWord() {
   }
 }
 
-function isNearSlot(slot, { clientX, clientY }) {
-  const box = slot.getBoundingClientRect();
-  const margin = Math.max(16, Math.min(30, box.width * 0.42));
-  const dx = Math.max(box.left - clientX, clientX - box.right, 0);
-  const dy = Math.max(box.top - clientY, clientY - box.bottom, 0);
-  return Math.hypot(dx, dy) <= margin;
+function isInAnswerArea({ clientX, clientY }) {
+  const keysBox = keyboard.getBoundingClientRect();
+  const top = $("build").getBoundingClientRect().top;
+  const sideMargin = 24;
+  return clientY >= top && clientY < keysBox.top
+    && clientX >= keysBox.left - sideMargin && clientX <= keysBox.right + sideMargin;
 }
 
 function moveDrag(event) {
   if (drag?.pointer !== event.pointerId) return;
   drag.ghost.style.left = `${event.clientX}px`;
   drag.ghost.style.top = `${event.clientY}px`;
-  drag.slot.classList.toggle("ready", isNearSlot(drag.slot, event));
+  drag.slot.classList.toggle("ready", isInAnswerArea(event));
 }
 
 function keyAt(event) {
@@ -232,7 +232,7 @@ function endDrag(event) {
   ghost.remove();
   slot.classList.remove("ready");
   drag = null;
-  if (event.type === "pointerup" && isNearSlot(slot, event)) enter(ghost.textContent);
+  if (event.type === "pointerup" && isInAnswerArea(event)) enter(ghost.textContent);
 }
 
 for (const kana of rows.join("")) {
