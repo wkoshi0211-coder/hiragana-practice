@@ -51,6 +51,12 @@ button:focus-visible { outline: 4px solid #c47c00; outline-offset: 2px; }
   font-size: clamp(1.4rem, 4dvh, 2.15rem);
 }
 #study-listen::before, #build-listen::before { content: "◖))"; font-family: sans-serif; }
+#study-listen {
+  justify-content: center;
+  min-width: min(210px, 75vw);
+  min-height: 64px;
+  touch-action: manipulation;
+}
 .primary:disabled { opacity: .72; }
 #audio-error { margin: 0; }
 #build { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: clamp(.65rem, 3vw, 2rem); }

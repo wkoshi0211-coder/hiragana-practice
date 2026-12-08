@@ -5,10 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#075e5a">
   <title>ひらがなれんしゅう</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="app.js?v=2" defer></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script src="app.js?v=3" defer></script>
 </head>
 <body>
+  <audio id="recording" preload="auto" playsinline></audio>
   <header><h1 id="heading">ことばをしる</h1><span id="progress"></span></header>
   <main>
     <section id="study" aria-labelledby="heading">
@@ -34,6 +35,7 @@
     <section id="finish" aria-labelledby="heading" hidden>
       <p class="done">おしまい</p>
       <button id="restart" class="primary" type="button">もういちど</button>
+      <small>VOICEVOX:春日部つむぎ</small>
     </section>
   </main>
 </body>

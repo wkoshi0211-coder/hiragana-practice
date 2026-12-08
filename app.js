@@ -15,8 +15,7 @@ const $ = (id) => document.getElementById(id);
 const keyboard = $("keyboard");
 const answer = $("answer");
 const keys = new Map();
-const recording = new Audio();
-recording.preload = "auto";
+const recording = $("recording");
 let stopPlayback = null;
 let order = [];
 let question = 0;
@@ -25,6 +24,7 @@ let letters = [];
 let word = "";
 let busy = false;
 let drag = null;
+let studyListening = false;
 
 function sample(size, count, random = Math.random) {
   const items = Array.from({ length: size }, (_, i) => i);
@@ -52,7 +52,8 @@ function showQuestion() {
   const path = `assets/${String(id + 1).padStart(2, "0")}`;
   $("study-art").src = `${path}.png`;
   $("build-art").src = `${path}.png`;
-  recording.src = `${path}.wav`;
+  recording.src = `assets/voice-${String(id + 1).padStart(2, "0")}.wav`;
+  recording.load();
   $("study-listen").disabled = false;
   $("build-listen").disabled = false;
   $("audio-error").hidden = true;
@@ -70,7 +71,7 @@ function start() {
 
 function playRecording() {
   stopPlayback?.();
-  recording.currentTime = 0;
+  if (recording.readyState > 0 && recording.currentTime > 0) recording.currentTime = 0;
   return new Promise((resolve) => {
     const finish = (played) => {
       if (stopPlayback !== stop) return;
@@ -91,7 +92,11 @@ function playRecording() {
     recording.addEventListener("ended", onEnded);
     recording.addEventListener("error", stop);
     // Call play during the tap or drop, while Safari still has user activation.
-    recording.play().catch(stop);
+    try {
+      recording.play().catch(stop);
+    } catch {
+      stop();
+    }
   });
 }
 
@@ -205,17 +210,27 @@ for (const kana of rows.join("")) {
   keyboard.append(button);
 }
 
-$("study-listen").addEventListener("click", async () => {
+async function listenToStudyWord() {
+  if (studyListening || $("study").hidden) return;
+  studyListening = true;
+  const playback = playRecording();
   $("study-listen").disabled = true;
   $("audio-error").hidden = true;
-  const played = await playRecording();
+  const played = await playback;
+  studyListening = false;
   if (played) beginBuild();
   else {
     $("study-listen").disabled = false;
     $("audio-error").hidden = false;
     $("continue").hidden = false;
   }
+}
+
+const studyListen = $("study-listen");
+studyListen.addEventListener("pointerup", (event) => {
+  if (event.pointerType === "touch" && event.isPrimary) listenToStudyWord();
 });
+studyListen.addEventListener("click", listenToStudyWord);
 $("continue").addEventListener("click", beginBuild);
 $("build-continue").addEventListener("click", nextQuestion);
 $("build-listen").addEventListener("click", async () => {
