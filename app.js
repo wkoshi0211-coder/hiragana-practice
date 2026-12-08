@@ -1,0 +1,207 @@
+"use strict";
+
+const words = [
+  "みかん", "りんご", "いちご", "ごはん", "おにぎり", "ぱん", "とんかつ", "みず", "おちゃ", "ぎゅうにゅう",
+  "ほん", "かみ", "えんぴつ", "はさみ", "けしごむ", "のり", "ふでばこ", "いす", "つくえ", "えのぐ",
+  "たつ", "すわる", "あるく", "はしる", "たべる", "のむ", "てをあらう", "あける", "しめる", "やすむ",
+  "きく", "みる", "よむ", "かく", "うたう", "あそぶ", "ならぶ", "じゃんけん", "なわとび", "さんぽ",
+  "うさぎ", "かめ", "かえる", "きんぎょ", "めだか", "あり", "せみ", "すずめ", "ぞう", "きりん",
+];
+const rows = ["わらやまはなたさかあ", "・り・みひにちしきい", "をるゆむふぬつすくう", "・れ・めへねてせけえ", "んろよもほのとそこお"];
+const small = { ぁ: "あ", ぃ: "い", ぅ: "う", ぇ: "え", ぉ: "お", っ: "つ", ゃ: "や", ゅ: "ゆ", ょ: "よ" };
+const base = (kana) => small[kana] ?? [...kana.normalize("NFD")][0];
+const setSize = 30;
+const $ = (id) => document.getElementById(id);
+const keyboard = $("keyboard");
+const answer = $("answer");
+const keys = new Map();
+let order = [];
+let question = 0;
+let position = 0;
+let letters = [];
+let word = "";
+let busy = false;
+let drag = null;
+
+function sample(size, count, random = Math.random) {
+  const items = Array.from({ length: size }, (_, i) => i);
+  for (let i = 0; i < count; i++) {
+    const j = i + Math.floor(random() * (size - i));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items.slice(0, count);
+}
+
+function show(screen) {
+  for (const name of ["study", "build", "finish"]) $(name).hidden = name !== screen;
+  $("heading").textContent = { study: "ことばをしる", build: "ことばをつくる", finish: "ひらがなれんしゅう" }[screen];
+  $("progress").textContent = screen === "finish" ? "" : `${question + 1} / ${setSize}`;
+}
+
+function showQuestion() {
+  const id = order[question];
+  word = words[id];
+  letters = [...word];
+  position = 0;
+  busy = false;
+  $("study-word").textContent = word;
+  $("model").textContent = word;
+  const path = `assets/${String(id + 1).padStart(2, "0")}.png`;
+  $("study-art").src = path;
+  $("build-art").src = path;
+  $("study-listen").disabled = false;
+  $("audio-error").hidden = true;
+  $("continue").hidden = true;
+  show("study");
+}
+
+function start() {
+  order = sample(words.length, setSize);
+  question = 0;
+  showQuestion();
+}
+
+function say(text) {
+  if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const speech = new SpeechSynthesisUtterance(text);
+    speech.lang = "ja-JP";
+    speech.rate = 0.85;
+    const voices = window.speechSynthesis.getVoices();
+    const voice = voices.find((candidate) => candidate.lang === "ja-JP" && candidate.localService)
+      ?? voices.find((candidate) => candidate.lang.toLowerCase().startsWith("ja"));
+    if (voice) speech.voice = voice;
+    const finish = (played) => {
+      clearTimeout(timeout);
+      resolve(played);
+    };
+    const timeout = setTimeout(() => {
+      finish(false);
+      window.speechSynthesis.cancel();
+    }, 5500);
+    speech.onend = () => finish(true);
+    speech.onerror = () => finish(false);
+    try {
+      window.speechSynthesis.speak(speech);
+    } catch {
+      finish(false);
+    }
+  });
+}
+
+function updateKeys() {
+  const remaining = new Map();
+  for (const kana of letters.slice(position)) {
+    const key = base(kana);
+    if (!remaining.has(key)) remaining.set(key, kana);
+  }
+  for (const [kana, button] of keys) {
+    const needed = remaining.get(kana);
+    button.textContent = needed ?? kana;
+    button.classList.toggle("lit", Boolean(needed));
+    button.disabled = busy;
+  }
+}
+
+function beginBuild() {
+  answer.replaceChildren(...letters.map((_, index) => {
+    const slot = document.createElement("span");
+    slot.className = index === 0 ? "slot next" : "slot";
+    return slot;
+  }));
+  updateKeys();
+  show("build");
+}
+
+async function enter(kana) {
+  if (busy || kana !== letters[position]) return;
+  const slot = answer.children[position];
+  slot.textContent = kana;
+  slot.classList.remove("next", "ready");
+  position++;
+  if (position < letters.length) {
+    answer.children[position].classList.add("next");
+    updateKeys();
+    return;
+  }
+  busy = true;
+  updateKeys();
+  $("build-listen").disabled = true;
+  window.speechSynthesis?.cancel();
+  await say(word);
+  await new Promise((resolve) => setTimeout(resolve, 440));
+  $("build-listen").disabled = false;
+  question++;
+  if (question === order.length) show("finish");
+  else showQuestion();
+}
+
+function moveDrag(event) {
+  if (drag?.pointer !== event.pointerId) return;
+  drag.ghost.style.left = `${event.clientX}px`;
+  drag.ghost.style.top = `${event.clientY}px`;
+}
+
+function startDrag(event) {
+  if (busy || drag || event.button !== 0) return;
+  const button = event.currentTarget;
+  event.preventDefault();
+  const ghost = document.createElement("span");
+  ghost.className = "drag-letter";
+  ghost.textContent = button.textContent;
+  document.body.append(ghost);
+  const slot = answer.children[position];
+  drag = { pointer: event.pointerId, ghost, slot };
+  slot.classList.add("ready");
+  button.setPointerCapture(event.pointerId);
+  moveDrag(event);
+}
+
+function endDrag(event) {
+  if (drag?.pointer !== event.pointerId) return;
+  const { ghost, slot } = drag;
+  const target = document.elementFromPoint(event.clientX, event.clientY);
+  ghost.remove();
+  slot.classList.remove("ready");
+  drag = null;
+  if (event.type === "pointerup" && (target === slot || slot.contains(target))) enter(ghost.textContent);
+}
+
+for (const kana of rows.join("")) {
+  if (kana === "・") {
+    keyboard.append(document.createElement("span"));
+    continue;
+  }
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "key";
+  button.textContent = kana;
+  button.addEventListener("pointerdown", startDrag);
+  button.addEventListener("pointermove", moveDrag);
+  for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) button.addEventListener(event, endDrag);
+  button.addEventListener("click", (event) => {
+    if (event.detail === 0) enter(button.textContent);
+  });
+  keys.set(kana, button);
+  keyboard.append(button);
+}
+
+$("study-listen").addEventListener("click", async () => {
+  $("study-listen").disabled = true;
+  $("audio-error").hidden = true;
+  const played = await say(word);
+  if (played) beginBuild();
+  else {
+    $("study-listen").disabled = false;
+    $("audio-error").hidden = false;
+    $("continue").hidden = false;
+  }
+});
+$("continue").addEventListener("click", beginBuild);
+$("build-listen").addEventListener("click", async () => {
+  $("build-listen").disabled = true;
+  await say(word);
+  if (!busy) $("build-listen").disabled = false;
+});
+$("restart").addEventListener("click", start);
+start();

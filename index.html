@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#075e5a">
+  <title>ひらがなれんしゅう</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header><h1 id="heading">ことばをしる</h1><span id="progress"></span></header>
+  <main>
+    <section id="study" aria-labelledby="heading">
+      <img id="study-art" class="art" alt="">
+      <p id="study-word" class="word"></p>
+      <button id="study-listen" class="primary" type="button">きく</button>
+      <p id="audio-error" role="status" hidden>おとが でませんでした</p>
+      <button id="continue" class="primary" type="button" hidden>つぎへ</button>
+    </section>
+    <section id="build" aria-labelledby="heading" hidden>
+      <aside>
+        <img id="build-art" class="art" alt="">
+        <button id="build-listen" class="primary" type="button">きく</button>
+      </aside>
+      <div class="practice">
+        <p id="model" class="word"></p>
+        <div id="answer" aria-label="できた もじ"></div>
+        <div id="keyboard" aria-label="ひらがなキーボード"></div>
+      </div>
+    </section>
+    <section id="finish" aria-labelledby="heading" hidden>
+      <p class="done">おしまい</p>
+      <button id="restart" class="primary" type="button">もういちど</button>
+    </section>
+  </main>
+</body>
+</html>
