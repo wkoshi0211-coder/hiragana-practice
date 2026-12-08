@@ -6,14 +6,14 @@
   <meta name="theme-color" content="#075e5a">
   <title>ひらがなれんしゅう</title>
   <link rel="stylesheet" href="style.css?v=5">
-  <script src="app.js?v=6" defer></script>
+  <script src="app.js?v=7" defer></script>
 </head>
 <body>
   <audio id="recording" preload="auto" playsinline></audio>
   <header><h1 id="heading">ことばをしる</h1><span id="progress"></span></header>
   <main>
     <section id="study" aria-labelledby="heading">
-      <img id="study-art" class="art" alt="">
+      <img id="study-art" class="art" alt="" fetchpriority="high">
       <p id="study-word" class="word"></p>
       <button id="study-listen" class="primary" type="button">きく</button>
       <p id="audio-error" role="status" hidden>おとが でませんでした</p>

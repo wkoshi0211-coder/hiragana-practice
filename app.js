@@ -25,6 +25,7 @@ let word = "";
 let busy = false;
 let drag = null;
 let studyListening = false;
+let upcomingArtwork = null;
 
 function sample(size, count, random = Math.random) {
   const items = Array.from({ length: size }, (_, i) => i);
@@ -41,6 +42,15 @@ function show(screen) {
   $("progress").textContent = screen === "finish" ? "" : `${question + 1} / ${setSize}`;
 }
 
+function loadArtwork(image, id) {
+  const path = `assets/${String(id + 1).padStart(2, "0")}`;
+  image.onerror = () => {
+    image.onerror = null;
+    image.src = `${path}.png`;
+  };
+  image.src = `${path}.webp`;
+}
+
 function showQuestion() {
   const id = order[question];
   word = words[id];
@@ -49,9 +59,8 @@ function showQuestion() {
   busy = false;
   $("study-word").textContent = word;
   $("model").textContent = word;
-  const path = `assets/${String(id + 1).padStart(2, "0")}`;
-  $("study-art").src = `${path}.png`;
-  $("build-art").src = `${path}.png`;
+  loadArtwork($("study-art"), id);
+  loadArtwork($("build-art"), id);
   recording.src = `assets/voice-${String(id + 1).padStart(2, "0")}.wav`;
   recording.load();
   $("study-listen").disabled = false;
@@ -61,6 +70,13 @@ function showQuestion() {
   $("build-audio-error").hidden = true;
   $("build-continue").hidden = true;
   show("study");
+
+  const nextId = order[question + 1];
+  upcomingArtwork = nextId === undefined ? null : new Image();
+  if (upcomingArtwork) {
+    upcomingArtwork.fetchPriority = "low";
+    loadArtwork(upcomingArtwork, nextId);
+  }
 }
 
 function start() {
