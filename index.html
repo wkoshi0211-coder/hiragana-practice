@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#075e5a">
   <title>ひらがなれんしゅう</title>
   <link rel="stylesheet" href="style.css">
-  <script src="app.js" defer></script>
+  <script src="app.js?v=2" defer></script>
 </head>
 <body>
   <header><h1 id="heading">ことばをしる</h1><span id="progress"></span></header>
@@ -22,6 +22,8 @@
       <aside>
         <img id="build-art" class="art" alt="">
         <button id="build-listen" class="primary" type="button">きく</button>
+        <p id="build-audio-error" role="status" hidden>おとが でませんでした</p>
+        <button id="build-continue" class="primary" type="button" hidden>つぎへ</button>
       </aside>
       <div class="practice">
         <p id="model" class="word"></p>

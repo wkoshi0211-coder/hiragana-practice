@@ -15,6 +15,9 @@ const $ = (id) => document.getElementById(id);
 const keyboard = $("keyboard");
 const answer = $("answer");
 const keys = new Map();
+const recording = new Audio();
+recording.preload = "auto";
+let stopPlayback = null;
 let order = [];
 let question = 0;
 let position = 0;
@@ -46,12 +49,16 @@ function showQuestion() {
   busy = false;
   $("study-word").textContent = word;
   $("model").textContent = word;
-  const path = `assets/${String(id + 1).padStart(2, "0")}.png`;
-  $("study-art").src = path;
-  $("build-art").src = path;
+  const path = `assets/${String(id + 1).padStart(2, "0")}`;
+  $("study-art").src = `${path}.png`;
+  $("build-art").src = `${path}.png`;
+  recording.src = `${path}.wav`;
   $("study-listen").disabled = false;
+  $("build-listen").disabled = false;
   $("audio-error").hidden = true;
   $("continue").hidden = true;
+  $("build-audio-error").hidden = true;
+  $("build-continue").hidden = true;
   show("study");
 }
 
@@ -61,31 +68,30 @@ function start() {
   showQuestion();
 }
 
-function say(text) {
-  if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) return Promise.resolve(false);
+function playRecording() {
+  stopPlayback?.();
+  recording.currentTime = 0;
   return new Promise((resolve) => {
-    const speech = new SpeechSynthesisUtterance(text);
-    speech.lang = "ja-JP";
-    speech.rate = 0.85;
-    const voices = window.speechSynthesis.getVoices();
-    const voice = voices.find((candidate) => candidate.lang === "ja-JP" && candidate.localService)
-      ?? voices.find((candidate) => candidate.lang.toLowerCase().startsWith("ja"));
-    if (voice) speech.voice = voice;
     const finish = (played) => {
+      if (stopPlayback !== stop) return;
+      stopPlayback = null;
       clearTimeout(timeout);
+      recording.removeEventListener("ended", onEnded);
+      recording.removeEventListener("error", stop);
       resolve(played);
     };
-    const timeout = setTimeout(() => {
+    const onEnded = () => finish(true);
+    const stop = () => {
+      if (stopPlayback !== stop) return;
+      recording.pause();
       finish(false);
-      window.speechSynthesis.cancel();
-    }, 5500);
-    speech.onend = () => finish(true);
-    speech.onerror = () => finish(false);
-    try {
-      window.speechSynthesis.speak(speech);
-    } catch {
-      finish(false);
-    }
+    };
+    const timeout = setTimeout(stop, 8000);
+    stopPlayback = stop;
+    recording.addEventListener("ended", onEnded);
+    recording.addEventListener("error", stop);
+    // Call play during the tap or drop, while Safari still has user activation.
+    recording.play().catch(stop);
   });
 }
 
@@ -126,14 +132,27 @@ async function enter(kana) {
   }
   busy = true;
   updateKeys();
-  $("build-listen").disabled = true;
-  window.speechSynthesis?.cancel();
-  await say(word);
-  await new Promise((resolve) => setTimeout(resolve, 440));
-  $("build-listen").disabled = false;
+  await playCompletedWord();
+}
+
+function nextQuestion() {
   question++;
   if (question === order.length) show("finish");
   else showQuestion();
+}
+
+async function playCompletedWord() {
+  $("build-listen").disabled = true;
+  $("build-continue").hidden = true;
+  $("build-audio-error").hidden = true;
+  if (await playRecording()) {
+    await new Promise((resolve) => setTimeout(resolve, 440));
+    nextQuestion();
+  } else {
+    $("build-listen").disabled = false;
+    $("build-audio-error").hidden = false;
+    $("build-continue").hidden = false;
+  }
 }
 
 function moveDrag(event) {
@@ -189,7 +208,7 @@ for (const kana of rows.join("")) {
 $("study-listen").addEventListener("click", async () => {
   $("study-listen").disabled = true;
   $("audio-error").hidden = true;
-  const played = await say(word);
+  const played = await playRecording();
   if (played) beginBuild();
   else {
     $("study-listen").disabled = false;
@@ -198,10 +217,16 @@ $("study-listen").addEventListener("click", async () => {
   }
 });
 $("continue").addEventListener("click", beginBuild);
+$("build-continue").addEventListener("click", nextQuestion);
 $("build-listen").addEventListener("click", async () => {
+  if (busy) return playCompletedWord();
   $("build-listen").disabled = true;
-  await say(word);
-  if (!busy) $("build-listen").disabled = false;
+  $("build-audio-error").hidden = true;
+  const played = await playRecording();
+  if (!busy) {
+    $("build-listen").disabled = false;
+    $("build-audio-error").hidden = played;
+  }
 });
 $("restart").addEventListener("click", start);
 start();
