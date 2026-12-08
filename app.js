@@ -160,10 +160,19 @@ async function playCompletedWord() {
   }
 }
 
+function isNearSlot(slot, { clientX, clientY }) {
+  const box = slot.getBoundingClientRect();
+  const margin = Math.max(16, Math.min(30, box.width * 0.42));
+  const dx = Math.max(box.left - clientX, clientX - box.right, 0);
+  const dy = Math.max(box.top - clientY, clientY - box.bottom, 0);
+  return Math.hypot(dx, dy) <= margin;
+}
+
 function moveDrag(event) {
   if (drag?.pointer !== event.pointerId) return;
   drag.ghost.style.left = `${event.clientX}px`;
   drag.ghost.style.top = `${event.clientY}px`;
+  drag.slot.classList.toggle("ready", isNearSlot(drag.slot, event));
 }
 
 function keyAt(event) {
@@ -197,7 +206,6 @@ function startDrag(event) {
   document.body.append(ghost);
   const slot = answer.children[position];
   drag = { pointer: event.pointerId, ghost, slot };
-  slot.classList.add("ready");
   keyboard.setPointerCapture(event.pointerId);
   moveDrag(event);
 }
@@ -205,11 +213,10 @@ function startDrag(event) {
 function endDrag(event) {
   if (drag?.pointer !== event.pointerId) return;
   const { ghost, slot } = drag;
-  const target = document.elementFromPoint(event.clientX, event.clientY);
   ghost.remove();
   slot.classList.remove("ready");
   drag = null;
-  if (event.type === "pointerup" && (target === slot || slot.contains(target))) enter(ghost.textContent);
+  if (event.type === "pointerup" && isNearSlot(slot, event)) enter(ghost.textContent);
 }
 
 for (const kana of rows.join("")) {
