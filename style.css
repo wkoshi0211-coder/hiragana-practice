@@ -35,6 +35,7 @@ section { padding: clamp(.5rem, 2vw, 1.4rem); }
 .art { display: block; object-fit: contain; width: 100%; -webkit-user-drag: none; }
 #study-art { width: min(68vw, 49dvh, 400px); aspect-ratio: 1; }
 .word, .done { margin: 0; line-height: 1.2; font-size: clamp(2.2rem, 7dvh, 4.5rem); text-align: center; }
+#model { color: #982b50; }
 .done { margin: 0 0 1rem; font-size: clamp(3rem, 12vw, 8rem); }
 button { font: inherit; cursor: pointer; }
 button:focus-visible { outline: 4px solid #c47c00; outline-offset: 2px; }
