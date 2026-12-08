@@ -166,9 +166,30 @@ function moveDrag(event) {
   drag.ghost.style.top = `${event.clientY}px`;
 }
 
+function keyAt(event) {
+  const direct = event.target.closest(".key");
+  if (direct) return direct;
+
+  const reach = (parseFloat(getComputedStyle(keyboard).columnGap) || 0) / 2 + 1;
+  let closest = null;
+  let distance = Infinity;
+  for (const key of keys.values()) {
+    const box = key.getBoundingClientRect();
+    const dx = Math.max(box.left - event.clientX, event.clientX - box.right, 0);
+    const dy = Math.max(box.top - event.clientY, event.clientY - box.bottom, 0);
+    const gap = Math.hypot(dx, dy);
+    if (dx <= reach && dy <= reach && gap < distance) {
+      closest = key;
+      distance = gap;
+    }
+  }
+  return closest;
+}
+
 function startDrag(event) {
-  if (busy || drag || event.button !== 0) return;
-  const button = event.currentTarget;
+  if (busy || drag || event.button !== 0 || !event.isPrimary) return;
+  const button = keyAt(event);
+  if (!button) return;
   event.preventDefault();
   const ghost = document.createElement("span");
   ghost.className = "drag-letter";
@@ -177,7 +198,7 @@ function startDrag(event) {
   const slot = answer.children[position];
   drag = { pointer: event.pointerId, ghost, slot };
   slot.classList.add("ready");
-  button.setPointerCapture(event.pointerId);
+  keyboard.setPointerCapture(event.pointerId);
   moveDrag(event);
 }
 
@@ -200,15 +221,19 @@ for (const kana of rows.join("")) {
   button.type = "button";
   button.className = "key";
   button.textContent = kana;
-  button.addEventListener("pointerdown", startDrag);
-  button.addEventListener("pointermove", moveDrag);
-  for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) button.addEventListener(event, endDrag);
   button.addEventListener("click", (event) => {
     if (event.detail === 0) enter(button.textContent);
   });
   keys.set(kana, button);
   keyboard.append(button);
 }
+
+keyboard.addEventListener("pointerdown", startDrag);
+keyboard.addEventListener("pointermove", moveDrag);
+for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) keyboard.addEventListener(event, endDrag);
+$("build").addEventListener("touchmove", (event) => {
+  if (event.cancelable) event.preventDefault();
+}, { passive: false });
 
 async function listenToStudyWord() {
   if (studyListening || $("study").hidden) return;
